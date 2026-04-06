@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mein Monatsbudget</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #faf8f4;
+    --warm-white: #fff9f2;
+    --sage: #7a9e8e;
+    --sage-light: #b8d4c8;
+    --sage-pale: #e8f2ee;
+    --gold: #c9a96e;
+    --gold-light: #e8d5b0;
+    --charcoal: #2c2c2c;
+    --mid-grey: #6b6b6b;
+    --light-grey: #d8d8d8;
+    --rose: #d4857a;
+    --rose-light: #f2dbd8;
+    --ink: #1a1a2e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--charcoal);
+    min-height: 100vh;
+  }
+
+  /* ---- TOP BAR ---- */
+  .topbar {
+    background: var(--ink);
+    color: var(--cream);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,.25);
+  }
+  .topbar-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.7rem;
+    font-weight: 300;
+    letter-spacing: .08em;
+  }
+  .topbar-title span { color: var(--gold); font-style: italic; }
+  .topbar-nav { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: .78rem;
+    font-weight: 500;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-ghost { background: transparent; border: 1px solid rgba(255,255,255,.3); color: var(--cream); }
+  .btn-ghost:hover { background: rgba(255,255,255,.1); }
+  .btn-gold { background: var(--gold); color: var(--ink); }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn-sage { background: var(--sage); color: #fff; }
+  .btn-sage:hover { background: var(--sage-light); color: var(--ink); }
+  .btn-danger { background: var(--rose); color: #fff; font-size: .7rem; padding: 5px 10px; }
+  .btn-danger:hover { background: #c0736a; }
+  .btn-sm { font-size: .7rem; padding: 6px 12px; }
+
+  /* ---- MONTH TABS ---- */
+  .month-tabs-wrap {
+    background: var(--warm-white);
+    border-bottom: 1px solid var(--light-grey);
+    padding: 0 40px;
+    overflow-x: auto;
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+  }
+  .month-tab {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    padding: 14px 22px 12px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    color: var(--mid-grey);
+    transition: all .2s;
+    background: none;
+    border-top: none; border-left: none; border-right: none;
+  }
+  .month-tab:hover { color: var(--charcoal); }
+  .month-tab.active { color: var(--ink); border-bottom-color: var(--gold); font-weight: 600; }
+  .btn-add-month {
+    font-size: 1.3rem;
+    padding: 10px 18px 8px;
+    cursor: pointer;
+    color: var(--sage);
+    background: none; border: none;
+    transition: color .2s;
+  }
+  .btn-add-month:hover { color: var(--gold); }
+
+  /* ---- MAIN LAYOUT ---- */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+  }
+
+  .month-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .month-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.6rem;
+    font-weight: 300;
+    letter-spacing: .04em;
+  }
+  .month-title em { color: var(--gold); font-style: italic; }
+
+  /* ---- SUMMARY CARDS ---- */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+  .summary-card {
+    background: var(--warm-white);
+    border: 1px solid var(--light-grey);
+    border-radius: 8px;
+    padding: 20px 18px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .summary-card.income::before { background: var(--sage); }
+  .summary-card.fixed::before { background: var(--gold); }
+  .summary-card.variable::before { background: var(--rose); }
+  .summary-card.sf1::before { background: #8b9dc3; }
+  .summary-card.sf2::before { background: #b89bc8; }
+  .summary-card.balance::before { background: var(--charcoal); }
+  .summary-card .label {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--mid-grey);
+    margin-bottom: 8px;
+  }
+  .summary-card .amount {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.7rem;
+    font-weight: 600;
+  }
+  .summary-card.income .amount { color: var(--sage); }
+  .summary-card.fixed .amount { color: var(--gold); }
+  .summary-card.variable .amount { color: var(--rose); }
+  .summary-card.sf1 .amount { color: #8b9dc3; }
+  .summary-card.sf2 .amount { color: #b89bc8; }
+  .summary-card.balance .amount { color: var(--charcoal); }
+  .summary-card.balance.positive .amount { color: var(--sage); }
+  .summary-card.balance.negative .amount { color: var(--rose); }
+
+  /* ---- SECTIONS GRID ---- */
+  .sections-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 700px) {
+    .sections-grid { grid-template-columns: 1fr; }
+    .main { padding: 20px 12px 60px; }
+    .topbar { padding: 14px 16px; }
+    .month-tabs-wrap { padding: 0 12px; }
+  }
+
+  .section-card {
+    background: var(--warm-white);
+    border: 1px solid var(--light-grey);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .section-card.full-width { grid-column: 1 / -1; }
+
+  .section-header {
+    padding: 16px 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--light-grey);
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot-income { background: var(--sage); }
+  .dot-fixed { background: var(--gold); }
+  .dot-variable { background: var(--rose); }
+  .dot-sf1 { background: #8b9dc3; }
+  .dot-sf2 { background: #b89bc8; }
+
+  .section-sum {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--mid-grey);
+  }
+
+  /* ---- ROWS ---- */
+  .section-body { padding: 8px 0 0; }
+  .entry-row {
+    display: flex;
+    align-items: center;
+    padding: 7px 20px;
+    gap: 10px;
+    border-bottom: 1px solid rgba(0,0,0,.04);
+    transition: background .15s;
+  }
+  .entry-row:hover { background: rgba(0,0,0,.02); }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-name {
+    flex: 1;
+    font-size: .88rem;
+    color: var(--charcoal);
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    padding: 4px 6px;
+    border-radius: 3px;
+    min-width: 80px;
+  }
+  .entry-name:focus { background: var(--sage-pale); }
+  .entry-amount {
+    width: 110px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    text-align: right;
+    border: none;
+    background: transparent;
+    color: var(--charcoal);
+    outline: none;
+    padding: 4px 6px;
+    border-radius: 3px;
+  }
+  .entry-amount:focus { background: var(--sage-pale); }
+  .entry-tag {
+    font-size: .65rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: var(--sage-pale);
+    color: var(--sage);
+    white-space: nowrap;
+    min-width: 30px;
+    text-align: center;
+  }
+  .btn-remove {
+    background: none; border: none;
+    color: var(--light-grey);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 2px 4px;
+    border-radius: 3px;
+    transition: color .15s;
+  }
+  .btn-remove:hover { color: var(--rose); }
+
+  .add-row {
+    padding: 10px 20px 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .add-input {
+    flex: 1;
+    min-width: 100px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .82rem;
+    padding: 7px 10px;
+    border: 1px solid var(--light-grey);
+    border-radius: 4px;
+    outline: none;
+    background: var(--cream);
+  }
+  .add-input:focus { border-color: var(--sage-light); background: var(--sage-pale); }
+  .add-input.amount-input { width: 100px; flex: 0; }
+
+  /* ---- FOOTER BALANCE ---- */
+  .balance-section {
+    margin-top: 28px;
+    background: var(--ink);
+    border-radius: 12px;
+    padding: 28px 32px;
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .balance-section .balance-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--gold-light);
+    letter-spacing: .06em;
+  }
+  .balance-section .balance-amount {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.6rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .balance-section .balance-amount.positive { color: var(--sage-light); }
+  .balance-section .balance-amount.negative { color: #f2a09a; }
+  .balance-section .balance-breakdown {
+    font-size: .78rem;
+    color: rgba(255,255,255,.5);
+    line-height: 1.7;
+  }
+
+  /* ---- PDF MODAL ---- */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--warm-white);
+    border-radius: 12px;
+    padding: 36px 40px;
+    max-width: 480px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  .modal h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem;
+    font-weight: 300;
+    margin-bottom: 20px;
+  }
+  .modal p { font-size: .88rem; color: var(--mid-grey); line-height: 1.6; margin-bottom: 18px; }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ---- HISTORY TABLE ---- */
+  .history-section { margin-top: 36px; }
+  .history-section h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 300;
+    margin-bottom: 16px;
+    color: var(--mid-grey);
+    letter-spacing: .04em;
+  }
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .83rem;
+    background: var(--warm-white);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--light-grey);
+  }
+  .history-table th {
+    background: var(--ink);
+    color: var(--cream);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 400;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .history-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(0,0,0,.05);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: .95rem;
+  }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: var(--sage-pale); }
+  .history-table .pos { color: var(--sage); }
+  .history-table .neg { color: var(--rose); }
+  .tag-btn {
+    background: none; border: 1px solid var(--light-grey);
+    border-radius: 4px; padding: 3px 8px;
+    font-size: .7rem; cursor: pointer;
+    color: var(--mid-grey);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tag-btn:hover { background: var(--sage-pale); color: var(--sage); border-color: var(--sage-light); }
+
+  /* ---- PRINT STYLES ---- */
+  @media print {
+    .topbar, .month-tabs-wrap, .btn, .add-row, .btn-remove, .history-section { display: none !important; }
+    body { background: white; }
+    .section-card, .summary-card { break-inside: avoid; box-shadow: none; }
+    .balance-section { background: #1a1a2e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .entry-name, .entry-amount { -webkit-user-modify: read-only; }
+  }
+
+  /* ---- TOAST ---- */
+  .toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--ink);
+    color: var(--cream);
+    padding: 12px 22px;
+    border-radius: 6px;
+    font-size: .82rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all .3s;
+    pointer-events: none;
+    z-index: 300;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-title">Mein <span>Budget</span></div>
+  <div class="topbar-nav">
+    <button class="btn btn-ghost btn-sm" onclick="openSettings()">⚙ Kategorien</button>
+    <button class="btn btn-gold btn-sm" onclick="exportPDF()">⬇ PDF speichern</button>
+  </div>
+</div>
+
+<!-- MONTH TABS -->
+<div class="month-tabs-wrap" id="monthTabs"></div>
+
+<!-- MAIN -->
+<div class="main" id="mainContent"></div>
+
+<!-- HISTORY -->
+<div class="main" style="padding-top:0">
+  <div class="history-section" id="historySection"></div>
+</div>
+
+<!-- ADD MONTH MODAL -->
+<div class="overlay" id="addMonthOverlay">
+  <div class="modal">
+    <h2>Neuen Monat anlegen</h2>
+    <p>Wähle Jahr und Monat aus:</p>
+    <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+      <select id="newMonthYear" class="add-input" style="flex:1;min-width:100px"></select>
+      <select id="newMonthMonth" class="add-input" style="flex:2;min-width:140px">
+        <option value="01">Januar</option><option value="02">Februar</option>
+        <option value="03">März</option><option value="04">April</option>
+        <option value="05">Mai</option><option value="06">Juni</option>
+        <option value="07">Juli</option><option value="08">August</option>
+        <option value="09">September</option><option value="10">Oktober</option>
+        <option value="11">November</option><option value="12">Dezember</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" style="color:#333;border-color:#ccc" onclick="closeAddMonth()">Abbrechen</button>
+      <button class="btn btn-gold" onclick="confirmAddMonth()">Monat erstellen</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <h2>Kategorien bearbeiten</h2>
+    <p>Füge Kategorien hinzu oder entferne sie. Die Änderungen gelten für neue Einträge im aktuellen Monat. Bestehende Einträge bleiben erhalten.</p>
+    <div id="catList" style="margin-bottom:18px"></div>
+    <div style="display:flex;gap:8px;margin-bottom:20px">
+      <input id="newCatName" class="add-input" placeholder="Neue Kategorie..." />
+      <select id="newCatSection" class="add-input" style="flex:0;width:140px">
+        <option value="income">Einnahmen</option>
+        <option value="fixed">Fixkosten</option>
+        <option value="variable">Variable Kosten</option>
+        <option value="sf1">Sinking Fund I</option>
+        <option value="sf2">Sinking Fund II</option>
+      </select>
+      <button class="btn btn-sage btn-sm" onclick="addCategory()">+ Hinzufügen</button>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" style="color:#333;border-color:#ccc" onclick="closeSettings()">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal" style="max-width:360px">
+    <h2 style="font-size:1.4rem;margin-bottom:12px">Bestätigung</h2>
+    <p id="confirmMsg" style="margin-bottom:20px"></p>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" style="color:#333;border-color:#ccc" onclick="closeConfirm()">Abbrechen</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA MODEL
+// ============================================================
+const MONTH_NAMES = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+const SECTION_META = {
+  income:   { label: 'Einnahmen',      dot: 'dot-income',   color: '#7a9e8e', cls: 'income' },
+  fixed:    { label: 'Fixkosten',      dot: 'dot-fixed',    color: '#c9a96e', cls: 'fixed'  },
+  variable: { label: 'Variable Kosten',dot: 'dot-variable', color: '#d4857a', cls: 'variable'},
+  sf1:      { label: 'Sinking Fund I', dot: 'dot-sf1',      color: '#8b9dc3', cls: 'sf1'    },
+  sf2:      { label: 'Sinking Fund II',dot: 'dot-sf2',      color: '#b89bc8', cls: 'sf2'    },
+};
+
+// Default categories based on notebook photos
+const DEFAULT_CATS = {
+  income: ['Gehalt','Alimente','Kindergeld','Sonstiges'],
+  fixed: ['Abholung','Haushalt','GIS','Unfallversicherung','Pensionsversicherung','Netflix','Ausgaben','Churpferd','Strom','Handygebühr','Schulgeld','Solarium'],
+  variable: ['Spesen','Massage','Körperpflege','Friseur','Tanken','Kinder','Shoppen','Lebensmittel'],
+  sf1: ['Kreditkarte','Versicherung','Bekleidungsreparatur','Bekleidung','Arzt','OP'],
+  sf2: ['Urlaub','Weihnachten'],
+};
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('budgetData') || 'null') || initData(); }
+  catch(e) { return initData(); }
+}
+function initData() {
+  const now = new Date();
+  return {
+    currentMonthKey: `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`,
+    categories: JSON.parse(JSON.stringify(DEFAULT_CATS)),
+    months: {}
+  };
+}
+function saveData() { localStorage.setItem('budgetData', JSON.stringify(appData)); }
+
+let appData = loadData();
+
+// Ensure current month exists
+function ensureMonth(key) {
+  if (!appData.months[key]) {
+    appData.months[key] = { income:[], fixed:[], variable:[], sf1:[], sf2:[] };
+    // Pre-fill with category names, 0 amount
+    Object.keys(SECTION_META).forEach(sec => {
+      (appData.categories[sec] || []).forEach(name => {
+        appData.months[key][sec].push({ name, amount: '' });
+      });
+    });
+    saveData();
+  }
+  return appData.months[key];
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render() {
+  renderTabs();
+  renderMain();
+  renderHistory();
+}
+
+function renderTabs() {
+  const wrap = document.getElementById('monthTabs');
+  const keys = Object.keys(appData.months).sort();
+  // Ensure current
+  ensureMonth(appData.currentMonthKey);
+  const allKeys = [...new Set([...keys, appData.currentMonthKey])].sort();
+
+  wrap.innerHTML = allKeys.map(k => {
+    const [y, m] = k.split('-');
+    const label = `${MONTH_NAMES[parseInt(m)-1]} ${y}`;
+    return `<button class="month-tab${k===appData.currentMonthKey?' active':''}" onclick="switchMonth('${k}')">${label}</button>`;
+  }).join('') + `<button class="btn-add-month" onclick="addMonth()" title="Neuen Monat hinzufügen">＋</button>`;
+}
+
+function renderMain() {
+  const key = appData.currentMonthKey;
+  const mdata = ensureMonth(key);
+  const [y, m] = key.split('-');
+  const title = `${MONTH_NAMES[parseInt(m)-1]} <em>${y}</em>`;
+
+  const income = sumSection(mdata.income);
+  const fixed  = sumSection(mdata.fixed);
+  const varC   = sumSection(mdata.variable);
+  const sf1    = sumSection(mdata.sf1);
+  const sf2    = sumSection(mdata.sf2);
+  const totalOut = fixed + varC + sf1 + sf2;
+  const balance  = income - totalOut;
+
+  const container = document.getElementById('mainContent');
+  container.innerHTML = `
+    <div class="month-header">
+      <div class="month-title">${title}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" style="color:#333;border-color:#ccc" onclick="deleteMonth('${key}')">🗑 Monat löschen</button>
+      </div>
+    </div>
+
+    <div class="summary-row">
+      ${sumCard('income','Einnahmen',income)}
+      ${sumCard('fixed','Fixkosten',fixed)}
+      ${sumCard('variable','Variable',varC)}
+      ${sumCard('sf1','Sinking Fund I',sf1)}
+      ${sumCard('sf2','Sinking Fund II',sf2)}
+      ${balanceCard(balance)}
+    </div>
+
+    <div class="sections-grid">
+      ${renderSection('income', mdata.income, key)}
+      ${renderSection('fixed', mdata.fixed, key)}
+      ${renderSection('variable', mdata.variable, key)}
+      <div style="display:contents">
+        ${renderSection('sf1', mdata.sf1, key)}
+        ${renderSection('sf2', mdata.sf2, key)}
+      </div>
+    </div>
+
+    <div class="balance-section">
+      <div>
+        <div class="balance-label">Verbleibendes Budget</div>
+        <div class="balance-breakdown">
+          Einnahmen ${fmt(income)} − Ausgaben ${fmt(totalOut)}
+        </div>
+      </div>
+      <div class="balance-amount ${balance>=0?'positive':'negative'}">${fmt(balance)}</div>
+    </div>
+  `;
+}
+
+function sumCard(cls, label, val) {
+  return `<div class="summary-card ${cls}"><div class="label">${label}</div><div class="amount">${fmt(val)}</div></div>`;
+}
+function balanceCard(val) {
+  const cls = val >= 0 ? 'positive' : 'negative';
+  return `<div class="summary-card balance ${cls}"><div class="label">Restbetrag</div><div class="amount">${fmt(val)}</div></div>`;
+}
+
+function renderSection(sec, entries, monthKey) {
+  const meta = SECTION_META[sec];
+  const total = sumSection(entries);
+  const rows = entries.map((e, i) => `
+    <div class="entry-row">
+      <input class="entry-name" value="${esc(e.name)}" placeholder="Kategorie..."
+        onchange="updateEntry('${monthKey}','${sec}',${i},'name',this.value)" />
+      <input class="entry-amount" value="${e.amount}" placeholder="0,00"
+        onchange="updateEntry('${monthKey}','${sec}',${i},'amount',this.value)"
+        oninput="liveSum()" type="text" inputmode="decimal" />
+      <button class="btn-remove" onclick="removeEntry('${monthKey}','${sec}',${i})">×</button>
+    </div>
+  `).join('');
+
+  return `
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title"><span class="section-dot ${meta.dot}"></span>${meta.label}</div>
+        <div class="section-sum">${fmt(total)}</div>
+      </div>
+      <div class="section-body" id="sb-${sec}">${rows}</div>
+      <div class="add-row">
+        <input class="add-input" id="ai-name-${sec}" placeholder="Neue Zeile..." onkeydown="if(event.key==='Enter')addEntry('${monthKey}','${sec}')" />
+        <input class="add-input amount-input" id="ai-amt-${sec}" placeholder="0,00" type="text" inputmode="decimal" onkeydown="if(event.key==='Enter')addEntry('${monthKey}','${sec}')" />
+        <button class="btn btn-sage btn-sm" onclick="addEntry('${monthKey}','${sec}')">+</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderHistory() {
+  const wrap = document.getElementById('historySection');
+  const keys = Object.keys(appData.months).sort().reverse();
+  if (keys.length < 2) { wrap.innerHTML = ''; return; }
+
+  const rows = keys.map(k => {
+    const m = appData.months[k];
+    const [y, mo] = k.split('-');
+    const label = `${MONTH_NAMES[parseInt(mo)-1]} ${y}`;
+    const inc = sumSection(m.income);
+    const out = sumSection(m.fixed)+sumSection(m.variable)+sumSection(m.sf1)+sumSection(m.sf2);
+    const bal = inc - out;
+    return `<tr>
+      <td>${label}</td>
+      <td class="pos">${fmt(inc)}</td>
+      <td>${fmt(sumSection(m.fixed))}</td>
+      <td>${fmt(sumSection(m.variable))}</td>
+      <td>${fmt(sumSection(m.sf1)+sumSection(m.sf2))}</td>
+      <td class="${bal>=0?'pos':'neg'}">${fmt(bal)}</td>
+      <td><button class="tag-btn" onclick="switchMonth('${k}')">Anzeigen</button></td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <h2>Monatsübersicht</h2>
+    <table class="history-table">
+      <thead><tr>
+        <th>Monat</th><th>Einnahmen</th><th>Fixkosten</th><th>Variable</th><th>Sinking Funds</th><th>Restbetrag</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// ============================================================
+// INTERACTIONS
+// ============================================================
+function switchMonth(key) {
+  appData.currentMonthKey = key;
+  ensureMonth(key);
+  saveData();
+  render();
+}
+
+function addMonth() {
+  // Populate year dropdown: current year ± 3
+  const yearSel = document.getElementById('newMonthYear');
+  const now = new Date();
+  yearSel.innerHTML = '';
+  for (let y = now.getFullYear() - 1; y <= now.getFullYear() + 2; y++) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y;
+    if (y === now.getFullYear()) opt.selected = true;
+    yearSel.appendChild(opt);
+  }
+  // Default to next logical month
+  const monthSel = document.getElementById('newMonthMonth');
+  monthSel.value = String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById('addMonthOverlay').classList.add('open');
+}
+function closeAddMonth() {
+  document.getElementById('addMonthOverlay').classList.remove('open');
+}
+function confirmAddMonth() {
+  const y = document.getElementById('newMonthYear').value;
+  const m = document.getElementById('newMonthMonth').value;
+  const key = `${y}-${m}`;
+  if (appData.months[key]) {
+    showToast('Dieser Monat existiert bereits!');
+    closeAddMonth();
+    switchMonth(key);
+    return;
+  }
+  appData.currentMonthKey = key;
+  ensureMonth(key);
+  saveData();
+  closeAddMonth();
+  render();
+  showToast(`${MONTH_NAMES[parseInt(m)-1]} ${y} wurde angelegt`);
+}
+
+function deleteMonth(key) {
+  const [y, m] = key.split('-');
+  const label = `${MONTH_NAMES[parseInt(m)-1]} ${y}`;
+  // Use custom modal instead of confirm()
+  showConfirm(`Monat ${label} wirklich löschen?`, () => {
+    delete appData.months[key];
+    const remaining = Object.keys(appData.months).sort();
+    appData.currentMonthKey = remaining.length ? remaining[remaining.length-1] : (() => {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
+    })();
+    ensureMonth(appData.currentMonthKey);
+    saveData();
+    render();
+    showToast(`${label} gelöscht`);
+  });
+}
+
+function updateEntry(monthKey, sec, idx, field, val) {
+  appData.months[monthKey][sec][idx][field] = val;
+  saveData();
+  renderMain();
+  renderHistory();
+}
+
+function addEntry(monthKey, sec) {
+  const nameEl = document.getElementById(`ai-name-${sec}`);
+  const amtEl  = document.getElementById(`ai-amt-${sec}`);
+  const name = nameEl.value.trim() || 'Eintrag';
+  const amount = amtEl.value.trim();
+  appData.months[monthKey][sec].push({ name, amount });
+  saveData();
+  renderMain();
+  renderHistory();
+  showToast(`"${name}" hinzugefügt`);
+}
+
+function removeEntry(monthKey, sec, idx) {
+  appData.months[monthKey][sec].splice(idx, 1);
+  saveData();
+  renderMain();
+  renderHistory();
+}
+
+function liveSum() {
+  // re-render summaries only (light refresh)
+  const key = appData.currentMonthKey;
+  // Just do full render; inputs lose focus anyway on change events
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function openSettings() {
+  renderCatList();
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+function renderCatList() {
+  const el = document.getElementById('catList');
+  el.innerHTML = Object.entries(SECTION_META).map(([sec, meta]) => {
+    const cats = appData.categories[sec] || [];
+    return `
+      <div style="margin-bottom:12px">
+        <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#888;margin-bottom:6px">${meta.label}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${cats.map((c,i) => `
+            <span style="background:#f0f0f0;border-radius:20px;padding:4px 10px;font-size:.8rem;display:flex;align-items:center;gap:5px">
+              ${esc(c)}
+              <button style="background:none;border:none;cursor:pointer;color:#aaa;font-size:.9rem" onclick="removeCat('${sec}',${i})">×</button>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+function addCategory() {
+  const name = document.getElementById('newCatName').value.trim();
+  const sec  = document.getElementById('newCatSection').value;
+  if (!name) return;
+  appData.categories[sec].push(name);
+  // Also add to current month
+  appData.months[appData.currentMonthKey][sec].push({ name, amount: '' });
+  saveData();
+  document.getElementById('newCatName').value = '';
+  renderCatList();
+  renderMain();
+  showToast(`"${name}" zur Kategorie ${SECTION_META[sec].label} hinzugefügt`);
+}
+function removeCat(sec, idx) {
+  appData.categories[sec].splice(idx, 1);
+  saveData();
+  renderCatList();
+  showToast('Kategorie entfernt');
+}
+
+// ============================================================
+// PDF EXPORT
+// ============================================================
+function exportPDF() {
+  showToast('PDF wird vorbereitet …');
+  setTimeout(() => window.print(), 200);
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function sumSection(entries) {
+  return entries.reduce((s, e) => {
+    const v = parseFloat(String(e.amount).replace(',','.')) || 0;
+    return s + v;
+  }, 0);
+}
+function fmt(n) {
+  return n.toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showConfirm(msg, onOk) {
+  document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmOkBtn').onclick = () => { closeConfirm(); onOk(); };
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('open');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+ensureMonth(appData.currentMonthKey);
+render();
+
+// Pre-fill April 2026 with data from notebook if fresh
+const aprilKey = '2026-04';
+if (!localStorage.getItem('budgetData') || Object.keys(appData.months).length === 1) {
+  const m = appData.months[aprilKey] || ensureMonth(aprilKey);
+  // Prefill income from image
+  const incomeData = [['Gehalt',3102],['Alimente',1330],['Kindergeld',502]];
+  incomeData.forEach(([name,amount]) => {
+    const ex = m.income.find(e=>e.name===name);
+    if(ex) ex.amount = amount; else m.income.push({name,amount});
+  });
+  saveData();
+}
+render();
+</script>
+</body>
+</html>
